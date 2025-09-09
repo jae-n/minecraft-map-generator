@@ -1,0 +1,96 @@
+import matplotlib.pyplot as plt
+import numpy as np
+from noise import pnoise2
+import random
+
+
+biome_colors = {
+    "ocean": (0.0, 0.4, 0.8),
+    "desert": (0.93, 0.79, 0.69),
+    "plains": (0.6, 0.8, 0.2),
+    "forest": (0.0, 0.5, 0.0),
+    "taiga": (0.3, 0.6, 0.6),
+    "snowy_forest": (0.9, 0.9, 1.0),
+    "mountains": (0.5, 0.5, 0.5),
+    "ice": (0.8, 0.9, 1.0),
+    "snow": (1.0, 1.0, 1.0)
+}
+
+def get_biome(elev, moist):
+    
+    if elev < 0.3:
+        return "ocean"
+    elif elev < 0.6:
+        if moist < 0.3:
+            return "desert"
+        elif moist < 0.6:
+            return "plains"
+        else:
+            return "forest"
+    elif elev < 0.8:
+        if moist < 0.3:
+            return "mountains"
+        elif moist < 0.6:
+            return "taiga"
+        else:
+            return "snowy_forest"
+    else:
+        if moist < 0.3:
+            return "mountains"
+        elif moist < 0.6:
+            return "ice"
+        else:
+            return "snow"
+        
+# settings
+size = 128
+elev_scale = 50.0
+moisture_scale = 100.0  
+octaves = 4
+persistence = 0.5
+lacunarity = 2.0
+
+def fractalNoise(x, y, scale, octaves, persistence, lacunarity, seed):
+    value = 0
+    freq = 1
+    amp = 1
+    for _ in range(octaves):
+        value += amp * pnoise2(x * freq / scale, y * freq / scale, base=seed)
+        freq *= lacunarity
+        amp *= persistence
+    return value
+
+
+
+#  random seeds
+elevation_seed = random.randint(0, 10000)
+moisture_seed = random.randint(0, 10000)
+
+# Map
+fig, ax = plt.subplots(figsize=(8, 8))
+
+for y in range(size):
+    for x in range(size):
+        # elevation
+        elev = fractalNoise(x, y, elev_scale, octaves, persistence, lacunarity, elevation_seed)
+        
+        #  moisture 
+        moist = fractalNoise(x, y, moisture_scale, octaves, persistence, lacunarity, moisture_seed)
+
+        # Normalize to 0–1
+        elev = elev + 0.5
+        moist = moist + 0.5
+
+        biome = get_biome(elev, moist)
+        color = biome_colors[biome]
+        ax.add_patch(plt.Rectangle((x, y), 1, 1, color=color))
+
+# plot
+ax.set_xlim(0, size)
+ax.set_ylim(0, size)
+ax.set_xticks([])
+ax.set_yticks([])
+ax.set_title("Minecraft Map")
+plt.gca().set_aspect('equal', adjustable='box')
+plt.tight_layout()
+plt.show()
